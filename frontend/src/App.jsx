@@ -1,4 +1,5 @@
-import { Routes, Route, Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Routes, Route, Link, Navigate, useNavigate } from "react-router-dom";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Classes from "./pages/Classes";
@@ -6,14 +7,29 @@ import Tasks from "./pages/Tasks";
 import Calendar from "./pages/Calendar";
 import Files from "./pages/Files";
 import ProtectedRoute from "./components/ProtectedRoute";
+import { clearAuthToken, getAuthToken } from "./api";
 
 export default function App() {
   const navigate = useNavigate();
-  const token = localStorage.getItem("jwt_token");
+  const [token, setToken] = useState(() => getAuthToken());
+
+  useEffect(() => {
+    const syncAuthState = () => setToken(getAuthToken());
+
+    window.addEventListener("auth-changed", syncAuthState);
+    window.addEventListener("storage", syncAuthState);
+    window.addEventListener("pageshow", syncAuthState);
+
+    return () => {
+      window.removeEventListener("auth-changed", syncAuthState);
+      window.removeEventListener("storage", syncAuthState);
+      window.removeEventListener("pageshow", syncAuthState);
+    };
+  }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem("jwt_token");
-    navigate("/login");
+    clearAuthToken();
+    navigate("/login", { replace: true });
   };
 
   return (
@@ -36,7 +52,7 @@ export default function App() {
 
       <main className="main-content">
         <Routes>
-          <Route path="/login" element={<Login />} />
+          <Route path="/login" element={token ? <Navigate to="/dashboard" replace /> : <Login />} />
           <Route
             path="/dashboard"
             element={
@@ -77,7 +93,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
-          <Route path="*" element={<Login />} />
+          <Route path="*" element={<Navigate to={token ? "/dashboard" : "/login"} replace />} />
         </Routes>
       </main>
     </div>

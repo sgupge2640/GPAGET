@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { apiRequest } from "../api";
+import { apiRequest, setAuthToken } from "../api";
 
 export default function Login() {
   const [isLogin, setIsLogin] = useState(true);
@@ -16,8 +16,8 @@ export default function Login() {
       const path = isLogin ? "/api/login" : "/api/register";
       const body = isLogin ? { email, password } : { name, email, password };
       const data = await apiRequest(path, "POST", body);
-      localStorage.setItem("jwt_token", data.token);
-      navigate("/dashboard");
+      setAuthToken(data.token);
+      navigate("/dashboard", { replace: true });
     } catch (error) {
       setMessage(error.message);
     }
