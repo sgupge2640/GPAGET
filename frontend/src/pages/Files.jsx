@@ -11,6 +11,7 @@ export default function Files() {
   });
   const [message, setMessage] = useState("");
   const [expandedYears, setExpandedYears] = useState({});
+  const [selectedImage, setSelectedImage] = useState(null);
 
   const loadData = async () => {
     try {
@@ -27,6 +28,17 @@ export default function Files() {
 
   useEffect(() => {
     loadData();
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setSelectedImage(null);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
   const handleUpload = async (e) => {
@@ -152,12 +164,23 @@ export default function Files() {
                               : `${API_BASE}${file.view_url}`;
 
                             return (
-                              <img
+                              <button
                                 key={file.id}
-                                src={imageSrc}
-                                alt={file.filename}
-                                className="past-question-image"
-                              />
+                                type="button"
+                                className="past-question-image-button"
+                                onClick={() =>
+                                  setSelectedImage({
+                                    src: imageSrc,
+                                    alt: file.filename
+                                  })
+                                }
+                              >
+                                <img
+                                  src={imageSrc}
+                                  alt={file.filename}
+                                  className="past-question-image"
+                                />
+                              </button>
                             );
                           })}
                         </div>
@@ -172,6 +195,33 @@ export default function Files() {
       </div>
 
       {files.length === 0 && <div className="empty-state">過去問がありません</div>}
+
+      {selectedImage && (
+        <div
+          className="image-preview-overlay"
+          role="button"
+          tabIndex={0}
+          aria-label="画像プレビューを閉じる"
+          onClick={() => setSelectedImage(null)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              setSelectedImage(null);
+            }
+          }}
+        >
+          <div className="image-preview-dialog" onClick={(event) => event.stopPropagation()}>
+            <button
+              type="button"
+              className="image-preview-close"
+              onClick={() => setSelectedImage(null)}
+              aria-label="画像プレビューを閉じる"
+            >
+              ×
+            </button>
+            <img src={selectedImage.src} alt={selectedImage.alt} className="image-preview-full" />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
